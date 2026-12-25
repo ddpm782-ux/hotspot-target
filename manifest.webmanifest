@@ -1,0 +1,31 @@
+{
+  "name": "ระบบติดตามเป้าหมายลดจุดความร้อน จังหวัดพิษณุโลก",
+  "short_name": "เป้าหมายจุดร้อน",
+  "description": "ติดตามจำนวนจุดความร้อนเทียบเป้าหมาย จัดทำโดย สำนักงานป้องกันและบรรเทาสาธารณภัยจังหวัดพิษณุโลก",
+  "lang": "th",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e6ece5",
+  "theme_color": "#e6ece5",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
