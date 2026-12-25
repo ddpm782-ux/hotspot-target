@@ -98,8 +98,16 @@ $('#rail').insertAdjacentHTML('beforeend', `<button class="stf" title="เจ้
 $('#dock').insertAdjacentHTML('beforeend', `<button class="stf">${STF}<span>เจ้าหน้าที่</span></button>`);
 const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) $$('#rail a,#dock a').forEach((a) => a.classList.toggle('on', a.hash === '#' + e.target.id)); }), { rootMargin: '-25% 0px -65%' });
 NAV.forEach((x) => io.observe($('#' + x[0])));
-const exb = () => ['JPG', 'PDF', ...(S.admin ? ['Excel'] : [])].map((t) => `<button data-t="${t}">${t}</button>`).join('');
+const exb = () => ['JPG', 'PDF'].map((t) => `<button data-t="${t}">${t}</button>`).join('');
 /* บัญชีและเครื่องมือ admin */
+/* Excel: อยู่ในหน้าต่าง admin ที่เดียว ไม่มีปุ่มบนหน้าเว็บ */
+function showXls() {
+  const op = (v, t, on) => `<option value="${v}"${on ? ' selected' : ''}>${t}</option>`, keep = $('#xt').value || 's6';
+  $('#xy').innerHTML = LY.map((y) => op(y, `ปี ${be(y)}`, y === ty())).join(''); $('#xa').innerHTML = op(-1, 'ทั้งจังหวัด 9 อำเภอ', S.amp < 0) + A.map((a, i) => op(i, a, i === S.amp)).join(''); $('#xg').innerHTML = ['all', ...K3].map((g) => op(g, G[g].n, g === S.g)).join('');
+  $('#xt').innerHTML = RO.filter((v) => $('#' + v)).map((v) => op(v, $('#' + v).dataset.t, v === keep)).join(''); xlsNote();
+}
+const xlsNote = () => { const id = $('#xt').value; $('#xm').textContent = id === 's0' ? `หัวข้อนี้ล็อกปี 2570 ทั้งจังหวัด ไม่เปลี่ยนตามตัวเลือกด้านบน` : id === 's4' ? `${rs(S.c1, S.c2)} เทียบกับ ${rs(S.b1, S.b2)}` : `${area()} · ${rng(S.a1, end())} · ปีฐาน ${baseTxt()}`; };
+$('#adm').addEventListener('change', (e) => { const t = e.target, v = t.value; $('#xs').textContent = ''; if (t.id === 'xt') return xlsNote(); if (t.id === 'xy') setYear(+v); else if (t.id === 'xa') { S.amp = +v; render(); } else if (t.id === 'xg') { S.g = v; render(); } else return; showXls(); });
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const wait = async (box, er, fn) => { const bs = $$('button', box).filter((b) => !b.disabled); bs.forEach((b) => { b.disabled = true; }); $(er).textContent = ''; try { return await fn(); } catch (e) { if (e.code === 'auth') { signedOut(); $('#ldlg').showModal(); $('#lge').textContent = e.message; } else $(er).textContent = e.message; } finally { bs.forEach((b) => { b.disabled = false; }); } };
 let me = null;
@@ -122,7 +130,7 @@ function showUsers(r) {
   $('#aul').innerHTML = r.users.map((u) => `<div class="us"><div><b>${esc(u.id)}</b>${u.id === me.user ? ' (คุณ)' : ''}<small>${esc(u.name)}${u.must ? ' · ยังไม่ได้ตั้งรหัสผ่านใหม่' : ''}</small></div>${u.id === me.user ? '' : `<button data-o="ureset" data-u="${esc(u.id)}">ออกรหัสใหม่</button><button data-o="udel" data-u="${esc(u.id)}">ลบ</button>`}</div>`).join('');
   $('#anp').innerHTML = r.pass ? `<div class="newpw">รหัสผ่านชั่วคราวของ ${esc(r.user)}<br><b>${esc(r.pass)}</b><br><span class="mut">จดหรือส่งให้เจ้าของบัญชีตอนนี้ เพราะจะไม่แสดงอีก</span></div>` : '';
 }
-function openAdm() { $('#adn').textContent = `เข้าใช้โดย ${me.name} (${me.user})`; fillWin(WN); $('#wer').textContent = ''; $('#ast').innerHTML = '<dt>กำลังโหลด…</dt>'; $('#aul').innerHTML = $('#anp').innerHTML = ''; if (!$('#adm').open) $('#adm').showModal(); wait(document.createElement('i'), '#wer', async () => { const [a, b] = await Promise.all([API.post('status'), API.post('users')]); showStatus(a); showUsers(b); }); }
+function openAdm() { $('#adn').textContent = `เข้าใช้โดย ${me.name} (${me.user})`; fillWin(WN); showXls(); $('#xs').textContent = ''; $('#wer').textContent = ''; $('#ast').innerHTML = '<dt>กำลังโหลด…</dt>'; $('#aul').innerHTML = $('#anp').innerHTML = ''; if (!$('#adm').open) $('#adm').showModal(); wait(document.createElement('i'), '#wer', async () => { const [a, b] = await Promise.all([API.post('status'), API.post('users')]); showStatus(a); showUsers(b); }); }
 $('#auf').onsubmit = (e) => { e.preventDefault(); wait($('#adm'), '#wer', async () => { showUsers(await API.post('userAdd', { user: $('#auu').value, name: $('#aun').value })); $('#auf').reset(); }); };
 $('#adm').onclick = (e) => {
   const b = e.target.closest('button'); if (!b || b.type === 'submit' && b.form) return; const o = b.dataset.o, u = b.dataset.u;
@@ -130,6 +138,7 @@ $('#adm').onclick = (e) => {
   if (o === 'out') { API.out(); signedOut(); return say('ออกจากระบบแล้ว'); }
   if (o === 'udel' && !confirm(`ลบบัญชี ${u} ใช่หรือไม่`)) return; if (o === 'ureset' && !confirm(`ออกรหัสผ่านชั่วคราวใหม่ให้ ${u} รหัสเดิมจะใช้ไม่ได้ทันที`)) return;
   wait($('#adm'), '#wer', async () => {
+    if (o === 'xls') { const id = $('#xt').value; $('#xs').textContent = 'กำลังสร้างไฟล์ Excel…'; try { await save(await xls(id), fname(id) + '.xlsx'); $('#xs').textContent = 'สร้างไฟล์แล้ว'; } catch (x) { $('#xs').textContent = ''; if (!x.code) { console.error(x); throw new Error('ยังไม่ได้บันทึกไฟล์ กรุณาลองใหม่'); } throw x; } return; }
     if (o === 'refresh') { showStatus(await API.post('refresh')); await sync(); return say('อ่านข้อมูลล่าสุดแล้ว'); }
     if (o === 'udel') return showUsers(await API.post('userDel', { user: u })); if (o === 'ureset') return showUsers(await API.post('userReset', { user: u }));
     if (o === 'save') {
@@ -278,7 +287,8 @@ function render() {
 
 /* ส่งออก */
 const ORG = 'สำนักงานป้องกันและบรรเทาสาธารณภัยจังหวัดพิษณุโลก', SRC = 'แหล่งที่มาข้อมูล: GISTDA (ดาวเทียมระบบ VIIRS) ผ่านระบบ PHITSANULOK FIRE & AIR';
-const say = (t) => { $('#toast').textContent = t || ''; clearTimeout(say.t); if (t) say.t = setTimeout(() => say(''), 5000); };
+const topBox = () => $$('dialog[open]').pop() || document.body; /* ให้ข้อความและปุ่มบันทึกอยู่เหนือหน้าต่างที่เปิดอยู่ */
+const say = (t) => { topBox().append($('#toast')); $('#toast').textContent = t || ''; clearTimeout(say.t); if (t) say.t = setTimeout(() => say(''), 5000); };
 const metaP = () => `ทั้งจังหวัด 9 อำเภอ · ${wl()} 2570 · ปีฐาน 2567, 2568, 2569 · เป้าหมายลดลงร้อยละ 10`;
 const meta = () => `${area()} · ${rng(S.a1, end())} · ปีฐาน ${baseTxt()} · เป้าหมายลดลงร้อยละ ${pct()}`;
 function sums(id) {
@@ -313,7 +323,7 @@ async function save(blob, name) {
   const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (app && ios && navigator.canShare) { /* ไอคอนแอปบน iPhone: ใช้หน้าแชร์ของเครื่อง (บันทึกไปยังไฟล์ / LINE) */
     const file = new File([blob], name, { type: blob.type || 'application/octet-stream' });
-    if (navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: name }); return; } catch (e) { if (e.name === 'AbortError') return; await new Promise((ok) => { const t = $('#toast'); clearTimeout(say.t); t.textContent = ''; const b = document.createElement('button'); b.textContent = 'แตะเพื่อบันทึกหรือแชร์ไฟล์'; b.onclick = async () => { try { await navigator.share({ files: [file], title: name }); } catch { /* ผู้ใช้ยกเลิก */ } ok(); }; t.append(b); }); return; } }
+    if (navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: name }); return; } catch (e) { if (e.name === 'AbortError') return; await new Promise((ok) => { const t = $('#toast'); topBox().append(t); clearTimeout(say.t); t.textContent = ''; const b = document.createElement('button'); b.textContent = 'แตะเพื่อบันทึกหรือแชร์ไฟล์'; b.onclick = async (ev) => { ev.stopPropagation(); try { await navigator.share({ files: [file], title: name }); } catch { /* ผู้ใช้ยกเลิก */ } t.textContent = ''; ok(); }; t.append(b); }); return; } }
   }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4);
 }
@@ -326,11 +336,12 @@ async function xls(id) {
   return buildXlsx(ctx(id, gs, meta()));
 }
 const ctx = (id, gs, mt) => ({ A, MS, G, KG, K3, C, T0, DAY, LAST, ORG, SRC, th, be, back, gs, id, amps: id === 's5' && S.amp >= 0 ? [S.amp] : S.amp < 0 ? [...A.keys()] : [S.amp], Y: ty(), a: S.a1, e: end(), bases: bys(), pct: pct(), fut: fut(), b1: S.b1, b2: Math.min(S.b2, LAST), c1: S.c1, c2: Math.min(S.c2, LAST), years: id === 's7' ? yearRows().map((d) => ({ y: d.y, a: d.a, e: d.e, bases: S.yt === 'pol' ? bys(POLICY) : bys(d.y) })) : null, yt: S.yt, shf, title: $('#' + id).dataset.t, meta: mt, sums: sums(id), calc });
+const fname = (id) => { const nm = $('#' + id).dataset.t; return (id === 's0' ? nm : id === 's4' ? `${nm}_${th(S.c1)}-${th(S.c2)}` : `${nm}_${th(S.a1)}-${th(end())}`).replace(/\./g, '').replace(/ /g, ''); };
 let busy = false;
 async function run(fn) { if (busy) return; busy = true; try { await fn(); say('สร้างไฟล์แล้ว'); } catch (e) { console.error(e); if (e.code === 'auth') { signedOut(); $('#lge').textContent = e.message; $('#ldlg').showModal(); } else say(e.code ? e.message : 'ยังไม่ได้บันทึกไฟล์ กรุณาลองใหม่'); } finally { busy = false; $('#stage').replaceChildren(); } }
 document.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-ex] button'); if (!b) return; const id = b.parentNode.dataset.ex, t = b.dataset.t, nm = $('#' + id).dataset.t, fn = (id === 's0' ? nm : id === 's4' ? `${nm}_${th(S.c1)}-${th(S.c2)}` : `${nm}_${th(S.a1)}-${th(end())}`).replace(/\./g, '').replace(/ /g, '');
-  run(async () => { say(`กำลังสร้างไฟล์ ${t}…`); if (t === 'Excel' && !S.admin) return; if (t === 'Excel') return save(await xls(id), fn + '.xlsx'); if (t === 'PDF') { const cv = []; for (const e of [block(id, nm, true)]) cv.push(await shot(e)); return save(pdf(cv, cv.length === 1 && cv[0].width > cv[0].height * 1.15 ? 'l' : 'p', nm), fn + '.pdf'); } const c = await shot(block(id, nm, true)); if (t === 'JPG') return save(await new Promise((r) => c.toBlob(r, 'image/jpeg', .93)), fn + '.jpg'); });
+  const b = e.target.closest('[data-ex] button'); if (!b) return; const id = b.parentNode.dataset.ex, t = b.dataset.t, nm = $('#' + id).dataset.t, fn = fname(id);
+  run(async () => { say(`กำลังสร้างไฟล์ ${t}…`); if (t === 'PDF') { const cv = []; for (const e of [block(id, nm, true)]) cv.push(await shot(e)); return save(pdf(cv, cv.length === 1 && cv[0].width > cv[0].height * 1.15 ? 'l' : 'p', nm), fn + '.pdf'); } const c = await shot(block(id, nm, true)); if (t === 'JPG') return save(await new Promise((r) => c.toBlob(r, 'image/jpeg', .93)), fn + '.jpg'); });
 });
 /* กฎจอเล็กไม่ใช้กับไฟล์ส่งออก เพื่อให้ไฟล์จากมือถือเหมือนจากคอมพิวเตอร์ */
 for (const sh of document.styleSheets) { let rs = []; try { rs = [...sh.cssRules]; } catch { continue; } for (const m of rs) if (m.media && /max-width/.test(m.media.mediaText)) for (const r of m.cssRules) if (r.selectorText && !r.selectorText.includes('exwrap')) r.selectorText = r.selectorText.split(',').map((x) => x.trim().replace(/(::[\w-]+)?$/, (p) => ':where(:not(.exwrap *))' + p)).join(', '); }
