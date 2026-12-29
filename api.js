@@ -11,7 +11,7 @@ const API = (() => {
     } catch (e) { if (e.code && typeof e.code === 'string') throw e; throw Object.assign(new Error('เชื่อมต่อไม่ได้ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่'), { code: 'net' }); } finally { clearTimeout(t); }
   };
   const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
-  const valid = (d) => d && Array.isArray(d.rows) && d.rows.length % 4 === 0 && d.rows.length > 0 && Array.isArray(d.last) && int(d.last[0], 2022, 2100) && int(d.last[1], 1, 12) && int(d.last[2], 1, 31) && d.win && int(d.win.m1, 1, 12) && int(d.win.m2, 1, 12) && int(d.win.d1, 1, 31) && int(d.win.d2, 1, 31) && d.rows.every((x, i) => int(x, 0, i % 4 === 0 ? 30000 : i % 4 === 1 ? 8 : i % 4 === 2 ? 5 : 1e6));
+  const valid = (d) => d && Array.isArray(d.rows) && d.rows.length % 4 === 0 && d.rows.length > 0 && Array.isArray(d.last) && int(d.last[0], 2022, 2100) && int(d.last[1], 1, 12) && int(d.last[2], 1, 31) && (d.pct === undefined || int(d.pct, 10, 50)) && d.win && int(d.win.m1, 1, 12) && int(d.win.m2, 1, 12) && int(d.win.d1, 1, 31) && int(d.win.d2, 1, 31) && d.rows.every((x, i) => int(x, 0, i % 4 === 0 ? 30000 : i % 4 === 1 ? 8 : i % 4 === 2 ? 5 : 1e6));
   const saved = () => { try { const d = JSON.parse(localStorage.getItem(KEY)); return valid(d) && d.src === url ? d : null; } catch { return null; } };
   let tok = ''; try { tok = sessionStorage.getItem(TK) || ''; } catch { /* ใช้เฉพาะครั้งนี้ */ }
   const setTok = (t) => { tok = t || ''; try { tok ? sessionStorage.setItem(TK, tok) : sessionStorage.removeItem(TK); } catch { /* ใช้เฉพาะครั้งนี้ */ } };

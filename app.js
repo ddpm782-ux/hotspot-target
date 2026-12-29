@@ -26,12 +26,14 @@ let NOW = API.saved() || DATA; load(NOW);
 let OFF = false;
 const S = { a1: 0, a2: 0, b1: 0, b2: 0, amp: -1, base: {}, pct: 10, g: 'all', c1: 0, c2: 0, yt: 'own', admin: false, ys: new Set([2022, 2023, 2024, 2025, 2026]) };
 const W0 = { m1: 1, d1: 1, m2: 5, d2: 31 }; let WN = { ...W0 };
+/* ร้อยละที่ต้องลดลงของเป้าหมายปี 2570 (admin ตั้งจากหลังบ้าน 10–50 ค่าเริ่มต้น 10) */
+const okP = (v) => Number.isInteger(v) && v >= 10 && v <= 50; let PP = okP(NOW.pct) ? NOW.pct : 10; const PQ = () => 1 - PP / 100;
 if (NOW.win) WN = NOW.win;
 const win = (y) => [di(y, WN.m1, Math.min(WN.d1, dim(y, WN.m1))), di(y, WN.m2, Math.min(WN.d2, dim(y, WN.m2)))];
 const wl = () => `${WN.d1} ${MS[WN.m1 - 1]} – ${WN.d2} ${MS[WN.m2 - 1]}`;
 const setWin = (y) => { const [a, b] = win(y); S.a1 = a; S.a2 = a <= LAST ? Math.min(b, LAST) : b; };
 const setB = () => { if (S.a1 <= LAST) { S.c1 = S.a1; S.c2 = Math.min(S.a2, LAST); } else { const [a, b] = win(win(yr(LAST))[0] <= LAST ? yr(LAST) : yr(LAST) - 1); S.c1 = a; S.c2 = Math.min(b, LAST); } const k = back(S.c1, 1) >= 0 ? 1 : -1; S.b1 = back(S.c1, k); S.b2 = back(S.c2, k); };
-const home = () => { S.amp = -1; S.g = 'all'; S.pct = 10; S.base = {}; setWin(win(POLICY)[0] <= LAST ? POLICY : 2026); };
+const home = () => { S.amp = -1; S.g = 'all'; S.pct = PP; S.base = {}; setWin(win(POLICY)[0] <= LAST ? POLICY : 2026); };
 home(); setB(); if (win(POLICY)[0] <= LAST) S.ys.add(POLICY);
 const lands = (g) => ({ for: [0, 1], agr: [2], spk: [3], all: [0, 1, 2, 3] })[g];
 function cnt(a, b, g, amp = S.amp) {
@@ -39,7 +41,7 @@ function cnt(a, b, g, amp = S.amp) {
   let t = 0; for (const x of amp < 0 ? A.keys() : [amp]) for (const l of lands(g)) t += C[x][l][b + 1] - C[x][l][a];
   return t;
 }
-const fut = () => S.a1 > LAST, end = () => fut() ? S.a2 : Math.min(S.a2, LAST), ty = () => yr(S.a2), locked = () => ty() === POLICY, pct = () => locked() ? 10 : S.pct;
+const fut = () => S.a1 > LAST, end = () => fut() ? S.a2 : Math.min(S.a2, LAST), ty = () => yr(S.a2), locked = () => ty() === POLICY, pct = () => locked() ? PP : S.pct;
 const shf = (i, y) => back(i, ty() - y);
 const okY = (b, y = ty()) => { const a = back(shf(S.a1, y), y - b); return b !== y && a >= 0 && a <= LAST; };
 const dflt = (y) => [y - 3, y - 2, y - 1];
@@ -48,7 +50,7 @@ const mean = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 const part = () => bys().some((y) => back(end(), ty() - y) > LAST);
 function calc(g, amp = S.amp, y = ty()) {
   const a = shf(S.a1, y), f = a > LAST, e = f ? shf(S.a2, y) : Math.min(shf(end(), y), LAST), B = bys(y), cur = cnt(a, e, g, amp), ys = B.map((b) => cnt(back(a, y - b), back(e, y - b), g, amp));
-  const q = 1 - (y === POLICY ? 10 : pct()) / 100, b = mean(ys), t = b === null ? null : b * q, w = win(y);
+  const q = 1 - (y === POLICY ? PP : pct()) / 100, b = mean(ys), t = b === null ? null : b * q, w = win(y);
   const fb = mean(B.map((x) => cnt(...win(x), g, amp))), ft = fb === null ? null : fb * q, sc = cnt(w[0], Math.min(e, w[1]), g, amp);
   return { cur, ys, b, t, ft, sc, st: stat(cur, t, b, f), use: ft ? sc / ft * 100 : null, done: !f && e >= w[1], n: B.length };
 }
@@ -130,17 +132,23 @@ function showUsers(r) {
   $('#aul').innerHTML = r.users.map((u) => `<div class="us"><div><b>${esc(u.id)}</b>${u.id === me.user ? ' (คุณ)' : ''}<small>${esc(u.name)}${u.must ? ' · ยังไม่ได้ตั้งรหัสผ่านใหม่' : ''}</small></div>${u.id === me.user ? '' : `<button data-o="ureset" data-u="${esc(u.id)}">ออกรหัสใหม่</button><button data-o="udel" data-u="${esc(u.id)}">ลบ</button>`}</div>`).join('');
   $('#anp').innerHTML = r.pass ? `<div class="newpw">รหัสผ่านชั่วคราวของ ${esc(r.user)}<br><b>${esc(r.pass)}</b><br><span class="mut">จดหรือส่งให้เจ้าของบัญชีตอนนี้ เพราะจะไม่แสดงอีก</span></div>` : '';
 }
-function openAdm() { $('#adn').textContent = `เข้าใช้โดย ${me.name} (${me.user})`; fillWin(WN); showXls(); $('#xs').textContent = ''; $('#wer').textContent = ''; $('#ast').innerHTML = '<dt>กำลังโหลด…</dt>'; $('#aul').innerHTML = $('#anp').innerHTML = ''; if (!$('#adm').open) $('#adm').showModal(); wait(document.createElement('i'), '#wer', async () => { const [a, b] = await Promise.all([API.post('status'), API.post('users')]); showStatus(a); showUsers(b); }); }
+const ppShow = () => { const v = +$('#ppv').value; $('#ppx').textContent = K3.map((g) => `${G[g].n} ≤ ${n0(fl(polc(g).fb * (1 - v / 100)))}`).join(' · ') + ' จุด'; };
+$('#ppv').onchange = ppShow;
+function openAdm() { $('#adn').textContent = `เข้าใช้โดย ${me.name} (${me.user})`; fillWin(WN); $('#ppv').value = PP; ppShow(); showXls(); $('#xs').textContent = ''; $('#wer').textContent = ''; $('#ast').innerHTML = '<dt>กำลังโหลด…</dt>'; $('#aul').innerHTML = $('#anp').innerHTML = ''; if (!$('#adm').open) $('#adm').showModal(); wait(document.createElement('i'), '#wer', async () => { const [a, b] = await Promise.all([API.post('status'), API.post('users')]); showStatus(a); showUsers(b); }); }
 $('#auf').onsubmit = (e) => { e.preventDefault(); wait($('#adm'), '#wer', async () => { showUsers(await API.post('userAdd', { user: $('#auu').value, name: $('#aun').value })); $('#auf').reset(); }); };
 $('#adm').onclick = (e) => {
   const b = e.target.closest('button'); if (!b || b.type === 'submit' && b.form) return; const o = b.dataset.o, u = b.dataset.u;
-  if (o === '') return $('#adm').close(); if (o === 'reset') return fillWin(W0); if (o === 'pw') return openPw(false);
+  if (o === '') return $('#adm').close(); if (o === 'reset') return fillWin(W0); if (o === 'preset') { $('#ppv').value = 10; return ppShow(); } if (o === 'pw') return openPw(false);
   if (o === 'out') { API.out(); signedOut(); return say('ออกจากระบบแล้ว'); }
   if (o === 'udel' && !confirm(`ลบบัญชี ${u} ใช่หรือไม่`)) return; if (o === 'ureset' && !confirm(`ออกรหัสผ่านชั่วคราวใหม่ให้ ${u} รหัสเดิมจะใช้ไม่ได้ทันที`)) return;
   wait($('#adm'), '#wer', async () => {
     if (o === 'xls') { const id = $('#xt').value; $('#xs').textContent = 'กำลังสร้างไฟล์ Excel…'; try { await save(await xls(id), fname(id) + '.xlsx'); $('#xs').textContent = 'สร้างไฟล์แล้ว'; } catch (x) { $('#xs').textContent = ''; if (!x.code) { console.error(x); throw new Error('ยังไม่ได้บันทึกไฟล์ กรุณาลองใหม่'); } throw x; } return; }
     if (o === 'refresh') { showStatus(await API.post('refresh')); await sync(); return say('อ่านข้อมูลล่าสุดแล้ว'); }
     if (o === 'udel') return showUsers(await API.post('userDel', { user: u })); if (o === 'ureset') return showUsers(await API.post('userReset', { user: u }));
+    if (o === 'psave') {
+      const v = +$('#ppv').value; if (!okP(v)) throw new Error('เลือกร้อยละได้ตั้งแต่ 10 ถึง 50');
+      await API.post('pct', { pct: v }); const op = PP; PP = v; if (S.pct === op) S.pct = PP; $('#adm').close(); render(); sync(); return say(`ใช้เป้าหมายลดลงร้อยละ ${PP} แล้ว มีผลกับผู้ชมทุกคน`);
+    }
     if (o === 'save') {
       const v = (i) => +$('#' + i).value, m1 = v('wm1'), m2 = v('wm2'), w = { m1, d1: Math.min(v('wd1'), dim(2024, m1)), m2, d2: Math.min(v('wd2'), dim(2024, m2)) };
       if (di(2024, w.m1, w.d1) >= di(2024, w.m2, w.d2)) throw new Error('วันสิ้นสุดต้องอยู่หลังวันเริ่มต้น ภายในปีปฏิทินเดียวกัน');
@@ -243,16 +251,16 @@ function yearChart() {
   return `<div class="yg">${SA().map((g) => { const mx = Math.max(1, ...D.flatMap((d) => [d.v[g].cur, d.v[g].t || 0])); return `<div class="pd"><h3 style="color:${G[g].c}">${g === 'all' ? 'รวม 3 พื้นที่' : G[g].n}</h3>${D.map((d) => { const c = d.v[g]; return `<div class="yr"><strong>${be(d.y)}</strong><b>${n0(c.cur)}</b><span class="mut">${c.t === null ? 'ไม่มีปีฐาน' : `เป้า ≤ ${n0(fl(c.t))}`}</span>${c.t === null ? '<span class="tag z">ประเมินไม่ได้</span>' : tag(c.st)}<div class="tr"><i style="width:${c.cur / mx * 100}%;background:${G[g].c}"></i>${c.t === null ? '' : `<u style="left:min(${c.t / mx * 100}%,calc(100% - 3px))"></u>`}</div></div>`; }).join('')}</div>`; }).join('')}</div><p class="mut" style="margin-top:10px">ขีดดำ = เป้าหมาย · ${S.yt === 'pol' ? 'ทุกปีเทียบเป้าหมายปี 2570 ชุดเดียวกัน' : `แต่ละปีเทียบเป้าหมายของตนเอง (${D.map((d) => d.v.all.n ? `ปี ${be(d.y)} ใช้ฐาน ${bys(d.y).map(be).join(', ')}` : `ปี ${be(d.y)} ไม่มีข้อมูลปีก่อนหน้า`).join(' · ')})`}</p>`;
 }
 function polc(g, amp = -1) {
-  const [a, z] = win(POLICY), f = a > LAST, e = f ? z : Math.min(z, LAST), B = dflt(POLICY), cur = f ? 0 : cnt(a, e, g, amp), fb = mean(B.map((y) => cnt(...win(y), g, amp))), b = mean(B.map((y) => cnt(back(a, POLICY - y), back(e, POLICY - y), g, amp))), ft = fb * .9, t = b * .9;
+  const [a, z] = win(POLICY), f = a > LAST, e = f ? z : Math.min(z, LAST), B = dflt(POLICY), cur = f ? 0 : cnt(a, e, g, amp), fb = mean(B.map((y) => cnt(...win(y), g, amp))), b = mean(B.map((y) => cnt(back(a, POLICY - y), back(e, POLICY - y), g, amp))), ft = fb * PQ(), t = b * PQ();
   return { cur, b, t, ft, fb, f, e, st: !f && cur > ft + 1e-9 ? ['r', '▲ เกินเป้าแล้ว'] : !f && e < z && cur > b ? ['r', '▲ เกินเป้า ณ วันนี้'] : stat(cur, t, b, f), use: ft ? cur / ft * 100 : 0, done: !f && e === z };
 }
 function policy() {
   const h = polc('all'), num = (c) => h.f ? '–' : n0(c.cur), left = (c) => { const d = fl(c.ft) - c.cur; return h.f ? 'รอข้อมูล' : d >= 0 ? `เหลืออีก ${n0(d)} จุด` : `เกินเป้าทั้งช่วง ${n0(-d)} จุด`; };
   const [wa, wz] = win(POLICY), MF = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'], full = (i) => { const [y, m, d] = pi(i); return `${d} ${MF[m - 1]} ${y + 543}`; };
-  $('#polh').textContent = 'ติดตามเป้าหมายปี 2570';
+  $('#polh').textContent = 'ติดตามเป้าหมายปี 2570'; $('#pold').textContent = `เป้าหมายลดจุดความร้อนลงร้อยละ ${PP} จากค่าเฉลี่ย 3 ปี (2567–2569)`;
   $('#polw').innerHTML = `<div><span>เริ่มนับ</span><b>${full(wa)}</b></div><div><span>ถึง</span><b>${full(wz)}</b></div><em>รวม ${n0(wz - wa + 1)} วัน</em>`;
   $('#poln').textContent = `ทั้งจังหวัด 9 อำเภอ · ${h.f ? 'ยังไม่ถึงวันเริ่มนับ จึงยังไม่มีข้อมูลปี 2570' : `ข้อมูลถึง ${th(h.e)}`}${win(2026)[1] > LAST ? ` · เป้าหมายเบื้องต้น เพราะข้อมูลปี 2569 มีถึง ${th(LAST)}` : ''}`;
-  $('#pol').innerHTML = K3.map((g) => { const c = polc(g); return `<div class="pc"><div class="th"><strong style="color:${G[g].c}">${G[g].n}</strong>${tag(c.st)}</div><p class="pn"><span>พบ <b>${num(c)}</b> จุด</span><span class="tgt">เป้าหมายไม่เกิน <b>${n0(fl(c.ft))}</b> จุด</span></p><div class="tr"><i style="width:${Math.min(100, c.use)}%;background:${G[g].c}"></i></div><p class="mut">${h.f ? '' : `${left(c)}${h.done ? '' : ` · เป้า ณ วันนี้ ≤ ${n0(fl(c.t))}`}<br>`}เฉลี่ย 3 ปี (2567–2569) ${n1(c.fb)} จุด ลดร้อยละ 10</p></div>`; }).join('');
+  $('#pol').innerHTML = K3.map((g) => { const c = polc(g); return `<div class="pc"><div class="th"><strong style="color:${G[g].c}">${G[g].n}</strong>${tag(c.st)}</div><p class="pn"><span>พบ <b>${num(c)}</b> จุด</span><span class="tgt">เป้าหมายไม่เกิน <b>${n0(fl(c.ft))}</b> จุด</span></p><div class="tr"><i style="width:${Math.min(100, c.use)}%;background:${G[g].c}"></i></div><p class="mut">${h.f ? '' : `${left(c)}${h.done ? '' : ` · เป้า ณ วันนี้ ≤ ${n0(fl(c.t))}`}<br>`}เฉลี่ย 3 ปี (2567–2569) ${n1(c.fb)} จุด ลดร้อยละ ${PP}</p></div>`; }).join('');
   $('#pola').innerHTML = A.map((a, i) => [a, i, polc('all', i)]).sort((x, y) => h.f ? y[2].ft - x[2].ft : y[2].use - x[2].use).map(([a, i, c]) => `<div class="pr"><strong>${a}</strong><span><b>${num(c)}</b> / ${n0(fl(c.ft))}</span>${tag(c.st)}</div>`).join('');
 }
 function render() {
@@ -262,11 +270,11 @@ function render() {
   $('#amp').value = S.amp;
   $$('#yrs button').forEach((b) => b.classList.toggle('on', +b.dataset.y === ty()));
   $('#base').innerHTML = LY.filter((y) => y < POLICY && y !== ty()).map((y) => { const on = bys().includes(y); return `<button class="chip ${on ? 'on' : ''}" aria-pressed="${on}" data-y="${y}" ${locked() || !okY(y) ? 'disabled' : ''}>ปี ${be(y)}</button>`; }).join('');
-  $('#bn').textContent = locked() ? 'ปี 2570 ล็อกปีฐาน 2567–2569 และลดลงร้อยละ 10 ตามนโยบาย' : 'เลือกกี่ปีก็ได้';
+  $('#bn').textContent = locked() ? `ปี 2570 ล็อกปีฐาน 2567–2569 และลดลงร้อยละ ${PP} ตามที่เจ้าหน้าที่ตั้งไว้` : 'เลือกกี่ปีก็ได้';
   $('#tg').disabled = locked(); $('#tg').value = pct();
   $('#cy').innerHTML = LY.map((y) => `<button class="chip ${S.ys.has(y) ? 'on' : ''}" aria-pressed="${S.ys.has(y)}" data-y="${y}" ${di(y, 1, 1) > LAST ? 'disabled title="ยังไม่มีข้อมูล"' : ''}>ปี ${be(y)}</button>`).join('');
   $('#sub').textContent = `${area()} · ${rng(S.a1, end())}${fut() ? ' (ยังไม่มีข้อมูล แสดงเป้าหมายล่วงหน้า)' : S.a2 > LAST ? ' (ข้อมูลล่าสุด)' : ''} · ปีฐาน ${baseTxt()}${part() ? ` · ปี ${be(yr(LAST))} มีข้อมูลถึง ${th(LAST)} ค่าเฉลี่ยจึงยังเป็นค่าเบื้องต้น` : ''}`;
-  const adv = [S.a1 !== win(ty())[0] || S.a2 !== Math.min(win(ty())[1], S.a1 > LAST ? 1e9 : LAST) ? 'ช่วงวันที่' : '', S.base[ty()] ? 'ปีฐาน' : '', pct() !== 10 ? 'ร้อยละ' : ''].filter(Boolean); $('#advn').textContent = adv.length ? `ปรับแล้ว: ${adv.join(', ')}` : `ค่าเริ่มต้น: ${wl()} · ฐาน ${baseTxt()} · ลดลง ${pct()}%`;
+  const adv = [S.a1 !== win(ty())[0] || S.a2 !== Math.min(win(ty())[1], S.a1 > LAST ? 1e9 : LAST) ? 'ช่วงวันที่' : '', S.base[ty()] ? 'ปีฐาน' : '', pct() !== PP ? 'ร้อยละ' : ''].filter(Boolean); $('#advn').textContent = adv.length ? `ปรับแล้ว: ${adv.join(', ')}` : `ค่าเริ่มต้น: ${wl()} · ฐาน ${baseTxt()} · ลดลง ${pct()}%`;
   $('#now').textContent = `กำลังดู ปี ${be(ty())} · ${S.amp < 0 ? 'ทุกอำเภอ' : A[S.amp]} · ${G[S.g].n}`; $('#lv').textContent = `ถึงวันที่ ${th(LAST)}${OFF ? ' (ยังเชื่อมต่อไม่ได้)' : ''}`;
   policy(); $('#yc').innerHTML = yearChart(); $('#yh').textContent = `${area()} · ช่วงวันและเดือนเดียวกับช่วงที่ติดตาม (${rng(S.a1, end())}) · อำเภอเลือกได้ที่ตัวกรองด้านบน`;
   $('#s1').innerHTML = SG().map((g) => {
@@ -289,11 +297,11 @@ function render() {
 const ORG = 'สำนักงานป้องกันและบรรเทาสาธารณภัยจังหวัดพิษณุโลก', SRC = 'แหล่งที่มาข้อมูล: GISTDA (ดาวเทียมระบบ VIIRS) ผ่านระบบ PHITSANULOK FIRE & AIR';
 const topBox = () => $$('dialog[open]').pop() || document.body; /* ให้ข้อความและปุ่มบันทึกอยู่เหนือหน้าต่างที่เปิดอยู่ */
 const say = (t) => { topBox().append($('#toast')); $('#toast').textContent = t || ''; clearTimeout(say.t); if (t) say.t = setTimeout(() => say(''), 5000); };
-const metaP = () => `ทั้งจังหวัด 9 อำเภอ · ${wl()} 2570 · ปีฐาน 2567, 2568, 2569 · เป้าหมายลดลงร้อยละ 10`;
+const metaP = () => `ทั้งจังหวัด 9 อำเภอ · ${wl()} 2570 · ปีฐาน 2567, 2568, 2569 · เป้าหมายลดลงร้อยละ ${PP}`;
 const meta = () => `${area()} · ${rng(S.a1, end())} · ปีฐาน ${baseTxt()} · เป้าหมายลดลงร้อยละ ${pct()}`;
 function sums(id) {
   if (id === 's0') { const o = (g) => { const c = polc(g); return `${G[g].n} เป้าหมายไม่เกิน ${n0(fl(c.ft))} จุด ${c.f ? 'ยังไม่มีข้อมูลปี 2570' : `พบแล้ว ${n0(c.cur)} จุด สถานะ${c.st[1].slice(2)}`}`; }; return K3.map(o); }
-  const line = (g, amp = S.amp) => { const c = calc(g, amp); if (fut()) return `${G[g].n} เป้าหมายไม่เกิน ${n0(fl(c.ft))} จุด จากค่าเฉลี่ยปีฐาน ${n1(c.ft / .9)} จุด`; return `${G[g].n}พบ ${n0(c.cur)} จุด ${c.b === null ? 'ไม่มีปีฐานสำหรับเปรียบเทียบ' : `${c.cur > c.b ? 'สูงกว่า' : 'ไม่เกิน'}ค่าเฉลี่ยปีฐาน ${n1(c.b)} จุด เป้าหมายไม่เกิน ${n0(fl(c.t))} จุด สถานะ${c.st[1].slice(2)}`}`; };
+  const line = (g, amp = S.amp) => { const c = calc(g, amp); if (fut()) return `${G[g].n} เป้าหมายไม่เกิน ${n0(fl(c.ft))} จุด จากค่าเฉลี่ยปีฐาน ${n1(c.ft / (1 - pct() / 100))} จุด`; return `${G[g].n}พบ ${n0(c.cur)} จุด ${c.b === null ? 'ไม่มีปีฐานสำหรับเปรียบเทียบ' : `${c.cur > c.b ? 'สูงกว่า' : 'ไม่เกิน'}ค่าเฉลี่ยปีฐาน ${n1(c.b)} จุด เป้าหมายไม่เกิน ${n0(fl(c.t))} จุด สถานะ${c.st[1].slice(2)}`}`; };
   const seasn = (g) => { const c = calc(g); return c.ft === null || fut() ? null : `${G[g].n}ใช้ไปแล้วร้อยละ ${n1(c.use)} ของเป้าหมาย ${n0(fl(c.ft))} จุด`; };
   const over = (g) => { const v = A.map((a, i) => [a, calc(g, i)]).filter((x) => x[1].st[0] === 'r'); return `${G[g].n}: อำเภอที่เกินเป้า ${v.length} อำเภอ${v.length ? ' ได้แก่ ' + v.map((x) => x[0]).join(' ') : ''}`; };
   const all3 = (m, amp) => (m === 'all' ? KG : [m]).map((g) => fut() || amp >= 0 ? line(g, amp) : over(g));
@@ -366,7 +374,7 @@ let IM = 'flt';
 function infoGraphic(mode) {
   const P0 = mode === 'pol', amp = P0 ? -1 : S.amp, gs = P0 ? K3 : SG(), g0 = P0 ? 'all' : S.g, Y = P0 ? POLICY : ty(), [pa, pz] = P0 ? win(POLICY) : [S.a1, end()];
   const q = (g, a) => { const c = P0 ? polc(g, a) : calc(g, a); return { cur: c.cur, tg: P0 ? c.ft : c.t, st: c.st, av: P0 ? c.fb : c.b, run: P0 && !c.f && !c.done, f: P0 ? c.f : fut() }; };
-  const F = q('all', -1).f, nob = q(g0, -1).tg === null, per = P0 && !F ? `${wl()} ${be(Y)} · ข้อมูลถึง ${th(polc('all').e)}` : rs(pa, pz), bs = P0 ? dflt(POLICY).map(be).join(', ') : baseTxt(), pc = P0 ? 10 : pct();
+  const F = q('all', -1).f, nob = q(g0, -1).tg === null, per = P0 && !F ? `${wl()} ${be(Y)} · ข้อมูลถึง ${th(polc('all').e)}` : rs(pa, pz), bs = P0 ? dflt(POLICY).map(be).join(', ') : baseTxt(), pc = P0 ? PP : pct();
   const over = (c) => { const d = c.cur - fl(c.tg); if (c.run && d <= 0) return c.st[1]; return c.st[0] === 'y' ? `เฝ้าระวัง เกินเป้า ${n0(d)} จุด` : d > 0 ? `เกินเป้า ${n0(d)} จุด` : d < 0 ? `ต่ำกว่าเป้า ${n0(-d)} จุด` : 'เท่ากับเป้าหมาย'; };
   const card = (g) => { const c = q(g, amp), z = TC[c.st[0]], use = c.tg ? c.cur / c.tg * 100 : c.cur ? 200 : 0, mx = Math.max(120, use); return `<div class="ic" style="--c:${G[g].c}"><div class="ih"><svg viewBox="0 0 64 64" width="58" height="58" fill="${G[g].c}" stroke="${G[g].c}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${ICO[g]}</svg><strong>${G[g].n}</strong></div>${F ? `<div class="il">เป้าหมาย พบไม่เกิน</div><div class="iv">${n0(fl(c.tg))}<small> จุด</small></div><div class="ig" style="margin-bottom:46px">ค่าเฉลี่ยปีฐาน <b>${n1(c.av)}</b> จุด</div><div class="it" style="background:${z[0]};color:${z[1]}">เริ่มนับ ${th(pa)}</div>` : `<div class="il">พบจุดความร้อน</div><div class="iv">${n0(c.cur)}<small> จุด</small></div><div class="ig">${nob ? 'ไม่มีปีฐาน' : c.run && c.cur <= c.tg ? `เป้า <b>${n0(fl(c.tg))}</b> จุด เหลือ <b>${n0(fl(c.tg) - c.cur)}</b>` : `เป้าหมายไม่เกิน <b>${n0(fl(c.tg))}</b> จุด`}</div>${nob ? '' : `<div class="ib"><i style="width:${use / mx * 100}%"></i><u style="left:${100 / mx * 100}%"></u></div><div class="it" style="background:${z[0]};color:${z[1]}">${over(c)}</div>`}`}</div>`; };
   const D = A.map((a, i) => ({ a, i, c: q(g0, i) })), use = (c) => c.tg ? c.cur / c.tg * 100 : c.cur ? 999 : 0; D.sort((x, y) => F || nob ? (y.c.tg || y.c.cur) - (x.c.tg || x.c.cur) : use(y.c) - use(x.c));
@@ -403,7 +411,7 @@ render();
 /* รับข้อมูลล่าสุดจากหลังบ้าน: ตอนเปิดหน้า ทุก 15 นาที และเมื่อกลับมาที่หน้านี้ */
 let touched = false, lastSync = 0, syncing = null; ['pointerdown', 'keydown'].forEach((t) => addEventListener(t, () => { touched = true; }, { once: true, passive: true }));
 function apply(d) {
-  const y = ty(), atWin = S.a1 === win(y)[0] && S.a2 === (S.a1 <= LAST ? Math.min(win(y)[1], LAST) : win(y)[1]), had = win(POLICY)[0] <= LAST; NOW = d; load(d); WN = d.win;
+  const y = ty(), atWin = S.a1 === win(y)[0] && S.a2 === (S.a1 <= LAST ? Math.min(win(y)[1], LAST) : win(y)[1]), had = win(POLICY)[0] <= LAST; NOW = d; load(d); WN = d.win; const op = PP; PP = okP(d.pct) ? d.pct : 10; if (S.pct === op) S.pct = PP;
   if (!touched) home(); else if (atWin) setWin(y); if (!touched || atWin) setB(); if (!had && win(POLICY)[0] <= LAST) S.ys.add(POLICY);
 }
 function sync() {
